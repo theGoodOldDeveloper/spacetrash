@@ -206,6 +206,8 @@ canvas.addEventListener("pointerup",e=>{
   if(downPos && Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y)<5 && ptrs.size===0) pick(e.clientX,e.clientY);
   downPos=null;
 });
+// a plain tap on the scene closes the open menu on narrow screens
+canvas.addEventListener("click",()=>{ if(narrow.matches) sideEl.classList.add("collapsed"); });
 canvas.addEventListener("pointercancel",e=>ptrs.delete(e.pointerId));
 canvas.addEventListener("wheel",e=>{e.preventDefault();userZoomed=true;cam.dist=clampDist(cam.dist*Math.exp(e.deltaY*.0012));},{passive:false});
 const clampDist=d=>Math.max(ER*1.15,Math.min(120,d));
