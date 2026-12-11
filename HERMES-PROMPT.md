@@ -6,7 +6,7 @@ amelynek számításai a látogató böngészőjében futnak. A szerverre csak s
 gyorsítótárazó proxy kerül. Nincs adatbázis, nincs backend-kód, nincs Node/Python futtatás.
 
 ## Forrás
-- Git repó: `<REPO_URL>` (main ág). Ha a klónozás nem megy, szólj, ne találgass.
+- Git repó: `https://github.com/theGoodOldDeveloper/spacetrash.git` (main ág). Ha a klónozás nem megy, szólj, ne találgass.
 - Célmappa: `/var/www/spacetrash` (a repó gyökere legyen itt, tulajdonos: a webszerver felhasználó
   vagy egy dedikált, jogosultság nélküli user; az `index.html` közvetlenül a célmappában legyen).
 
