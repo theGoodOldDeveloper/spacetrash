@@ -25,7 +25,7 @@ const T = {
     LEO:"LEO (low)",MEO:"MEO (medium)",GEO:"GEO (geosynchronous)",HEO:"HEO / other",locale:"en-GB"}
 };
 let lang = (navigator.language||"").toLowerCase().startsWith("hu") ? "hu" : "en";
-try { const s = localStorage.getItem("lang"); if (s) lang = s; } catch(e){}
+try { const s = localStorage.getItem("lang"); if (s && T[s]) lang = s; } catch(e){}
 const t = k => T[lang][k] ?? k;
 
 /* ---------- data model ---------- */
@@ -182,7 +182,11 @@ function updatePositions(){
 }
 
 /* ---------- camera ---------- */
-const cam = {az:.6, el:.35, dist:22, tAz:null};
+// start far enough that the whole Earth fits the (possibly narrow, portrait) viewport
+const fitDist = () => Math.max(22, ER*1.5/(Math.tan(22.5*Math.PI/180)*Math.min(1,camera.aspect)));
+const cam = {az:.6, el:.35, dist:fitDist()};
+let userZoomed = false;                       // keep auto-fitting until the user zooms
+addEventListener("resize", () => { if(!userZoomed) cam.dist = fitDist(); });
 function placeCamera(){
   const c=Math.cos(cam.el);
   camera.position.set(cam.dist*c*Math.sin(cam.az), cam.dist*Math.sin(cam.el), cam.dist*c*Math.cos(cam.az));
@@ -190,7 +194,7 @@ function placeCamera(){
 }
 const ptrs=new Map(); let downPos=null, pinch0=0;
 canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});downPos={x:e.clientX,y:e.clientY};
-  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);}});
+  if(ptrs.size===2){userZoomed=true;const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);}});
 canvas.addEventListener("pointermove",e=>{
   const p=ptrs.get(e.pointerId); if(!p) return;
   if(ptrs.size===1){ cam.az-=(e.clientX-p.x)*.005*(cam.dist/22>.3?1:.5); cam.el=Math.max(-1.5,Math.min(1.5,cam.el+(e.clientY-p.y)*.005)); }
@@ -203,7 +207,7 @@ canvas.addEventListener("pointerup",e=>{
   downPos=null;
 });
 canvas.addEventListener("pointercancel",e=>ptrs.delete(e.pointerId));
-canvas.addEventListener("wheel",e=>{e.preventDefault();cam.dist=clampDist(cam.dist*Math.exp(e.deltaY*.0012));},{passive:false});
+canvas.addEventListener("wheel",e=>{e.preventDefault();userZoomed=true;cam.dist=clampDist(cam.dist*Math.exp(e.deltaY*.0012));},{passive:false});
 const clampDist=d=>Math.max(ER*1.15,Math.min(120,d));
 
 /* ---------- picking ---------- */
@@ -233,8 +237,14 @@ const marker=new THREE.Points(new THREE.BufferGeometry().setAttribute("position"
 marker.frustumCulled=false; marker.visible=false; marker.renderOrder=5; scene.add(marker);
 let lastInfo=null;
 
+const narrow = matchMedia("(max-width:720px)"), sideEl = document.getElementById("side");
+if (narrow.matches) sideEl.classList.add("collapsed");
+narrow.addEventListener("change", e => sideEl.classList.toggle("collapsed", e.matches));
+document.getElementById("bMenu").onclick = () => sideEl.classList.toggle("collapsed");
+
 function select(o){
   selected=o;
+  if (o && narrow.matches) sideEl.classList.add("collapsed");
   document.getElementById("info").style.display=o?"block":"none";
   marker.visible=!!o;
   if(o){ buildOrbit(); dirty=true; }
@@ -303,11 +313,11 @@ function applyLang(){
   document.title = lang==="hu" ? "Űrszemét-követő" : "Space Debris Tracker";
   document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t(e.dataset.i18n));
   document.querySelectorAll("[data-i18n-ph]").forEach(e=>e.placeholder=t(e.dataset.i18nPh));
-  document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
+  document.querySelectorAll(".lang button[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
   document.getElementById("bPause").textContent=paused?t("play"):t("pause");
   renderLayers(); renderStatus(); renderInfo(); renderResults(); updateClock();
 }
-document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{
+document.querySelectorAll(".lang button[data-lang]").forEach(b=>b.onclick=()=>{
   lang=b.dataset.lang; try{localStorage.setItem("lang",lang);}catch(e){} applyLang();
 });
 
@@ -328,7 +338,7 @@ document.getElementById("bNow").onclick=()=>{simTime=Date.now();dirty=true;if(se
 document.getElementById("speed").onchange=e=>speed=+e.target.value;
 function updateClock(){
   document.getElementById("clock").textContent=new Date(simTime).toLocaleString(t("locale"),{timeZone:"UTC",hour12:false,
-    year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" UTC";
+    ...(narrow.matches?{}:{year:"numeric"}),month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" UTC";
 }
 
 /* ---------- main loop ---------- */
