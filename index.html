@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Űrszemét-követő · Space Debris Tracker</title>
+<style>
+  :root{--bg:#05070d;--panel:rgba(12,18,32,.82);--line:rgba(120,160,255,.18);--fg:#e6ecff;--dim:#8d9bc0;--acc:#5fb0ff}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  #gl{position:fixed;inset:0;display:block;touch-action:none}
+  .panel{position:fixed;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:14px}
+  #side{top:12px;left:12px;width:310px;max-height:calc(100% - 24px);overflow:auto}
+  #info{top:12px;right:12px;width:290px;display:none}
+  #bar{bottom:12px;left:50%;transform:translateX(-50%);padding:8px 14px;display:flex;gap:14px;align-items:center;white-space:nowrap;max-width:calc(100% - 24px);overflow:auto}
+  h1{font-size:18px;margin:0 0 2px}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:10px}
+  h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px}
+  input[type=search],select,button{background:#0d1426;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+  input[type=search]{width:100%}
+  button{cursor:pointer}button:hover{border-color:var(--acc)}
+  .row{display:flex;gap:8px;align-items:center}
+  .lang{position:absolute;top:12px;right:12px;display:flex;gap:4px}
+  .lang button{padding:3px 8px;font-size:12px}.lang button.on{background:var(--acc);color:#001}
+  label.layer{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .cnt{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+  #results{margin-top:4px}
+  #results div{padding:5px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+  #results div:hover{background:rgba(95,176,255,.15)}
+  #results small{color:var(--dim)}
+  table{width:100%;border-collapse:collapse;margin:8px 0}
+  td{padding:3px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  td:first-child{color:var(--dim)}
+  #status{font-size:12px;color:var(--dim);margin-top:10px}
+  .warn{color:#ffb454}
+  .hint{color:var(--dim);font-size:12px;margin-top:10px}
+  .credit{position:fixed;right:10px;bottom:6px;font-size:11px;color:var(--dim);opacity:.8}.credit a{color:inherit}
+  #clock{font-variant-numeric:tabular-nums}
+  @media (max-width:720px){
+    #side{width:calc(100% - 24px);max-height:42%}
+    #info{top:auto;bottom:62px;right:12px;left:12px;width:auto}
+    .lang{top:8px;right:8px}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div class="panel" id="side">
+  <div class="lang"><button data-lang="hu">HU</button><button data-lang="en">EN</button></div>
+  <h1 data-i18n="title"></h1>
+  <div class="sub" data-i18n="subtitle"></div>
+
+  <input type="search" id="q" data-i18n-ph="search" autocomplete="off">
+  <div id="results"></div>
+
+  <h2 data-i18n="layers"></h2>
+  <div id="layers"></div>
+  <label class="layer"><input type="checkbox" id="showOrbit" checked> <span data-i18n="showOrbit"></span></label>
+
+  <div id="status"></div>
+  <div class="hint" data-i18n="hint"></div>
+</div>
+
+<div class="panel" id="info">
+  <div style="font-weight:600;font-size:16px" id="iName"></div>
+  <div style="color:var(--dim);font-size:12px" id="iGroup"></div>
+  <table id="iTable"></table>
+  <div class="row">
+    <button id="bFocus" data-i18n="focus"></button>
+    <button id="bClose" data-i18n="deselect"></button>
+  </div>
+</div>
+
+<div class="panel" id="bar">
+  <span id="clock"></span>
+  <button id="bPause"></button>
+  <select id="speed">
+    <option value="1">1×</option><option value="10">10×</option><option value="60">60×</option>
+    <option value="600">600×</option><option value="3600">3600×</option>
+  </select>
+  <button id="bNow" data-i18n="now"></button>
+</div>
+
+<div class="credit">Data: <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a> · Earth: NASA Blue Marble</div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/satellite.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
